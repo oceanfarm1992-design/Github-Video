@@ -218,34 +218,95 @@ def short_line(desc, fnt, width):
     return (out.rstrip(",;:-") + "...") if out else ""
 
 
+def _logo(url, size):
+    """The tool's own icon (its site's favicon), rounded, or None."""
+    from PIL import Image, ImageDraw
+    from . import ghdata
+    path = ghdata.logo(url, Path(config.OUT_DIR) / "images")
+    if not path:
+        return None
+    try:
+        icon = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
+    except Exception:
+        return None
+    tile = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+    tile.alpha_composite(icon)
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], size // 5, fill=255)
+    tile.putalpha(mask)
+    return tile
+
+
 def list_card(channel, phrase, items, art, dest):
-    """One image listing the tools: title, then for each a number, its name and a line from its own site."""
-    from PIL import ImageDraw
-    from .visuals import font
+    """One image listing the tools as a two-column grid of cards: number, the tool's own logo, its name and two
+    lines from its own site; a bold header over the art; comment and save buttons."""
+    from PIL import Image, ImageDraw, ImageFilter
+    from .visuals import font, pill
     theme = _theme(channel)
-    img = _canvas(channel, art, start=0.0, strength=205)
-    d = ImageDraw.Draw(img)
     n = len(items)
-    _chrome(img, channel, d, f"Comment LIST for all {n} links")
-    title = f"{n} AI tools for {phrase}"
-    size = _fit(title, 72, 2, floor=48)
-    y = 150
-    for line in wrap(title, font(size), W - 128)[:2]:
-        d.text((64, y), line, font=font(size), fill=(255, 255, 255))
-        y += int(size * 1.12)
-    y += 26
-    row = (H - 190 - y) / n
-    for i, (name, _url, desc) in enumerate(items, 1):
-        top = y + (i - 1) * row
-        d.ellipse([64, top + 4, 64 + 54, top + 58], fill=theme.accent)
-        num = str(i)
-        d.text((64 + (54 - font(30).getlength(num)) / 2, top + 12), num, font=font(30), fill=(10, 10, 14))
-        nf = font(_fit(name, 40, 1, floor=28) if font(40).getlength(name) > W - 220 else 40)
-        d.text((140, top), name, font=nf, fill=(255, 255, 255))
-        line = short_line(desc, font(28), W - 204)
-        if line and row >= 70:
-            d.text((140, top + 46), line, font=font(28), fill=theme.now)
-    img.save(dest, "JPEG", quality=90)
+    img = Image.new("RGB", (W, H), theme.bg_top)
+    head_h = 330
+    art_img = Image.open(art).convert("RGB").resize((W, int(W * 1.25)))
+    img.paste(art_img.crop((0, 0, W, head_h)), (0, 0))
+    shade = Image.new("L", (1, head_h))
+    for y in range(head_h):
+        shade.putpixel((0, y), int(120 + 135 * (y / head_h) ** 2))
+    img.paste(Image.new("RGB", (W, head_h), theme.bg_top), (0, 0), shade.resize((W, head_h)))
+    d = ImageDraw.Draw(img)
+    tag = pill(theme.tag, font(30), theme.accent + (255,), (10, 10, 14), spacing=3)
+    img.paste(tag, (48, 40), tag)
+    mark = channels.watermark(channel)
+    d.text((W - 48 - font(28).getlength(mark), 50), mark, font=font(28), fill=(235, 235, 245))
+    big = f"{n} AI TOOLS"
+    d.text(((W - font(118).getlength(big)) / 2, 100), big, font=font(118), fill=theme.accent)
+    sub = f"for {phrase}"
+    sz = _fit(sub, 56, 1, floor=36)
+    d.text(((W - font(sz).getlength(sub)) / 2, 236), sub, font=font(sz), fill=(255, 255, 255))
+    # grid of cards
+    cols, gap, x0, y0 = 2, 20, 40, head_h + 16
+    rows = (n + 1) // 2
+    cw = (W - 2 * x0 - gap) // cols
+    ch = (H - 130 - y0 - gap * (rows - 1)) // rows
+    logo_s = min(84, ch - 40)
+    for k, (name, url, desc) in enumerate(items):
+        cx, cy = x0 + (k % cols) * (cw + gap), y0 + (k // cols) * (ch + gap)
+        box = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        ImageDraw.Draw(box).rounded_rectangle([0, 0, cw - 1, ch - 1], 22, fill=(255, 255, 255, 34),
+                                              outline=theme.accent + (150,), width=2)
+        img.paste(box, (cx, cy), box)
+        num = str(k + 1)
+        d.ellipse([cx + 12, cy + 12, cx + 52, cy + 52], fill=theme.accent)
+        d.text((cx + 32 - font(24).getlength(num) / 2, cy + 18), num, font=font(24), fill=(10, 10, 14))
+        icon = _logo(url, logo_s)
+        lx, ly = cx + 18, cy + (ch - logo_s) // 2 + 14
+        if icon:
+            img.paste(icon, (lx, ly), icon)
+        else:  # no logo on the site: its initial
+            d.rounded_rectangle([lx, ly, lx + logo_s, ly + logo_s], logo_s // 5, fill=theme.edge)
+            d.text((lx + (logo_s - font(40).getlength(name[0])) / 2, ly + logo_s / 2 - 24), name[0].upper(),
+                   font=font(40), fill=(10, 10, 14))
+        tx, tw = lx + logo_s + 18, cw - (logo_s + 18 + 18 + 18)
+        nsz = 34
+        while nsz > 22 and font(nsz).getlength(name) > tw:
+            nsz -= 2
+        d.text((tx, cy + 22), name, font=font(nsz), fill=(255, 255, 255))
+        lines = wrap(re.split(r"(?<=[.!?])\s", desc.strip())[0], font(22), tw)
+        if len(lines) > 3:
+            lines = lines[:3]
+            lines[-1] = short_line(lines[-1] + " x" * 20, font(22), tw)
+        for m, line in enumerate(lines[:3]):
+            d.text((tx, cy + 22 + nsz + 12 + m * 28), line, font=font(22), fill=theme.now)
+    # footer buttons
+    fy = H - 104
+    half = (W - 2 * x0 - gap) // 2
+    for bx, text, fill, colour in ((x0, f"Comment LIST: all {n} links", theme.accent, (10, 10, 14)),
+                                   (x0 + half + gap, "Save this post", (255, 255, 255), (10, 10, 14))):
+        d.rounded_rectangle([bx, fy, bx + half, fy + 72], 36, fill=fill)
+        fs = 32
+        while fs > 22 and font(fs).getlength(text) > half - 40:
+            fs -= 2
+        d.text((bx + (half - font(fs).getlength(text)) / 2, fy + 36 - fs * 0.62), text, font=font(fs), fill=colour)
+    img.save(dest, "JPEG", quality=92)
     return dest
 
 
