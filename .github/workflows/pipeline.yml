@@ -83,6 +83,7 @@ jobs:
       CHANNEL_SHORT_EVERY_DAYS: ${{ vars.CHANNEL_SHORT_EVERY_DAYS || '2' }}
       CHANNEL_LONG_EVERY_DAYS: ${{ vars.CHANNEL_LONG_EVERY_DAYS || '5' }}
       CHANNEL_ACCOUNTS: ${{ vars.CHANNEL_ACCOUNTS }}
+      IMAGE_POSTS: ${{ vars.IMAGE_POSTS || '1' }}  # 0 turns the daily Tool of the day images off
       SISTER_TO_MAIN: ${{ vars.SISTER_TO_MAIN || 'instagram,linkedin' }}  # sister videos also on these main accounts
       GENERATE_SCORE_NEWS: ${{ vars.GENERATE_SCORE_NEWS || '65' }}
       GENERATE_SOURCES: ${{ github.event.inputs.sources }}
@@ -185,7 +186,8 @@ jobs:
           ZERNIO_TWO_API_KEY: ${{ secrets.ZERNIO_TWO_API_KEY }}
           PRODUCT_HUNT_API: ${{ secrets.PRODUCT_HUNT_API }}
           GEMMINI_API: ${{ secrets.GEMMINI_API }}  # Gemini free tier: long scripts, GitHub Short scripts, new tools
-          GROQ_API: ${{ secrets.GROQ_API }}  # Groq free tier: second free model when Gemini is busy  # new AI tools for the catalogs (pipeline/sources.py)  # sister channels' Zernio workspace
+          GROQ_API: ${{ secrets.GROQ_API }}
+          REPLICATE_API_KEY: ${{ secrets.REPLICATE_API_KEY }}  # FLUX Schnell art for the daily image posts  # Groq free tier: second free model when Gemini is busy  # new AI tools for the catalogs (pipeline/sources.py)  # sister channels' Zernio workspace
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
           META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}

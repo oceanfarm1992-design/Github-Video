@@ -276,3 +276,26 @@ class SharedToMainTests(unittest.TestCase):
             self.assertEqual(set(publish.platforms("kids")), {"facebook", "facebook_story", "instagram", "linkedin"})
             with mock.patch.dict(os.environ, {"SISTER_TO_MAIN": ""}):
                 self.assertEqual(set(publish.platforms("kids")), {"facebook", "facebook_story"})
+
+
+class ImagePostTests(unittest.TestCase):
+    def test_tool_of_the_day_is_new_for_the_channel_and_one_image_per_run(self):
+        from pipeline import catalog, db, imagepost, tools, http
+        conn = db.connect(":memory:")
+        imagepost._ensure(conn)
+        cat = {"art": ("drawing", "#Art", [(f"T{i}", f"https://t{i}.example") for i in range(8)])}
+        conn.execute("INSERT INTO image_posts VALUES ('kids','https://t7.example','2026-11-01')")
+        with mock.patch.object(catalog, "merged", return_value=cat), \
+             mock.patch.object(http, "url_ok", return_value=True), \
+             mock.patch.object(tools, "describe", side_effect=lambda n, u: f"{n} helps kids draw."):
+            phrase, name, url, desc = imagepost.pick(conn, "kids")
+        self.assertEqual((phrase, name), ("drawing", "T1"))  # T7 was already an image; T0 stays for the videos
+        calls = []
+        with mock.patch.dict(os.environ, {"REPLICATE_API_KEY": "k"}), \
+             mock.patch.object(imagepost, "post_for", side_effect=lambda c, ch: calls.append(ch) or {"ok": 1}), \
+             mock.patch.object(channels, "enabled", return_value=["kids"]), \
+             mock.patch.object(imagepost.zernio, "available", return_value=True):
+            imagepost.run(conn)
+            imagepost.run(conn)
+            imagepost.run(conn)
+        self.assertEqual(calls, ["main", "kids"])  # one channel per run, each once a day
