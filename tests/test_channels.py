@@ -299,3 +299,16 @@ class ImagePostTests(unittest.TestCase):
             imagepost.run(conn)
             imagepost.run(conn)
         self.assertEqual(calls, ["main", "kids"])  # one channel per run, each once a day
+
+
+class ImagePlanTests(unittest.TestCase):
+    def test_weekly_formats_and_fallback_to_a_tool_card(self):
+        from pipeline import db, imagepost
+        mon, wed, sun = D(2026, 11, 23), D(2026, 11, 25), D(2026, 11, 29)
+        self.assertEqual([imagepost.format_today(c, mon) for c in ("main", "kids", "everyday")], ["top10"] * 3)
+        self.assertEqual(imagepost.format_today("main", wed), "website")
+        self.assertEqual(imagepost.format_today("everyday", sun), "top10")
+        conn = db.connect(":memory:")
+        with mock.patch.object(imagepost, "pick_list", return_value=None), \
+             mock.patch.object(imagepost, "pick", return_value=("drawing", "Tynker", "https://t.example", "Code.")):
+            self.assertEqual(imagepost._material(conn, "kids", "top10")[0], "tool")  # not 10 new tools: a card
