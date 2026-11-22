@@ -144,6 +144,24 @@ def run(conn=None):
                                                 for f in (lf.get("t") or {}).get("inputFields", [])]
         except Exception as e:
             out["buffer_schema_error"] = str(e)[:300]
+        try:  # schema check: what a post's assets can hold (images, videos ...)
+            q = """query($n: String!) { t: __type(name: $n) { inputFields { name type { name kind ofType { name kind
+                   ofType { name } } } } } }"""
+            meta = buffer._gql("""query { t: __type(name: "CreatePostInput") {
+                inputFields { name type { name kind ofType { name kind ofType { name } } } } } }""")
+            at = next((f["type"] for f in (meta.get("t") or {}).get("inputFields", []) if f["name"] == "assets"), {})
+            while at and not at.get("name"):
+                at = at.get("ofType") or {}
+            fields = (buffer._gql(q, {"n": at.get("name")}).get("t") or {}).get("inputFields", [])
+            out["buffer_assets"] = {}
+            for f in fields:
+                t = f["type"]
+                while t and not t.get("name"):
+                    t = t.get("ofType") or {}
+                sub = (buffer._gql(q, {"n": t.get("name")}).get("t") or {}).get("inputFields") or []
+                out["buffer_assets"][f["name"]] = [s["name"] for s in sub]
+        except Exception as e:
+            out["buffer_assets_error"] = str(e)[:300]
     for line in json.dumps(out, indent=1).splitlines():
         log.info(line)
     return {k: (len(v) if isinstance(v, list) else v) for k, v in out.items()}
