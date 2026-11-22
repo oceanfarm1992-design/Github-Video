@@ -83,7 +83,9 @@ def hugging_face():
     for s in json.loads(body):
         card = s.get("cardData") or {}
         desc = card.get("short_description") or ""
-        title = card.get("title") or s["id"].split("/")[-1].replace("-", " ").replace("_", " ")
+        title = card.get("title") or s["id"].split("/")[-1]
+        if " " not in title:  # 'Qwen-Image-Edit-LoRAs' -> 'Qwen Image Edit LoRAs'
+            title = re.sub(r"\s+", " ", title.replace("-", " ").replace("_", " ")).strip()
         if (s.get("likes") or 0) < HF_MIN_LIKES or not desc or NOT_FOR_VIDEOS.search(f"{title} {desc}"):
             continue
         cat = topic_for("tools", f"{title} {desc} {' '.join(s.get('tags', []))}")

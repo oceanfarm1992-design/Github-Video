@@ -68,7 +68,10 @@ def merged(conn, series):
         known.add(norm(r["url"]))
         if r["category"] not in out:
             out[r["category"]] = (r["phrase"], r["hashtag"], [])
-        out[r["category"]][2].append((r["name"], r["url"]))
+        name = r["name"]
+        if " " not in name and "huggingface.co/spaces" in r["url"]:  # 'Qwen-Image-Edit' -> 'Qwen Image Edit'
+            name = " ".join(name.replace("_", "-").split("-"))
+        out[r["category"]][2].append((name, r["url"]))
     return out
 
 

@@ -50,7 +50,8 @@ def pick(conn, channel):
     order = sorted(cats, key=lambda k: -len(catalog.unused(cats[k][2], shown)))  # the best-stocked topic first
     for cat in order[:4]:
         phrase, _, entries = cats[cat]
-        for name, url in catalog.unused(entries, shown)[-6:]:  # from the end: leaves the first ones to the videos
+        candidates = [(n, u) for n, u in catalog.unused(entries, shown) if "huggingface.co/spaces" not in u]
+        for name, url in candidates[-6:]:  # established tools only (demos stay in videos); the first ones stay for videos
             try:
                 desc = url_ok(url) and describe(name, url)
             except Exception:
@@ -107,9 +108,13 @@ def card(channel, name, desc, art, dest):
     img.paste(tag, (64, 64), tag)
     d.text((64, H * 0.50), "TOOL OF THE DAY", font=font(44), fill=theme.now)
     y = H * 0.50 + 70
-    for line in wrap(name, font(104), W - 128)[:2]:
-        d.text((64, y), line, font=font(104), fill=(255, 255, 255))
-        y += 118
+    size = 104
+    while size > 56 and (max(font(size).getlength(w) for w in name.split()) > W - 128
+                         or len(wrap(name, font(size), W - 128)) > 2):
+        size -= 6  # long names shrink to fit (never off the card)
+    for line in wrap(name, font(size), W - 128)[:2]:
+        d.text((64, y), line, font=font(size), fill=(255, 255, 255))
+        y += int(size * 1.14)
     y += 20
     for line in wrap(desc, font(46), W - 128)[:5]:
         d.text((64, y), line, font=font(46), fill=(225, 230, 240))
