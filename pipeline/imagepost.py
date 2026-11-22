@@ -256,7 +256,7 @@ TAGS = {"main": "#AITools #AI #TechTips", "kids": "#AIForKids #EdTech #Parenting
 
 def caption(channel, fmt, phrase, name, desc, n=None):
     if fmt == "top10":
-        return (f"{n} AI tools for {phrase} 👇 Swipe through all {n}.\n\nWhich one will you try first?\n\n"
+        return (f"{n} AI tools for {phrase} 👇\n\nWhich one will you try first?\n\n"
                 f"Comment LIST and I'll DM you all {n} links 📩\n\n{TAGS[channel]}")
     what = "Website" if fmt == "website" else "Tool"
     return (f"{what} of the day: {name}\n\n{desc}\n\n" + (f"Great for {phrase}. " if phrase else "") +
