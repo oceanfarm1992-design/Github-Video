@@ -50,6 +50,7 @@ SETTINGS = {
                         '"everyday": {"facebook": "6af6af64ca37bb05c6f15e28"}}',
     # voice and model downloads are kept on the volume, so they happen once, not on every run
     "HF_HOME": "/data/cache/huggingface", "TORCH_HOME": "/data/cache/torch", "NLTK_DATA": "/data/cache/nltk_data",
+    "LLM_MODEL": "claude-haiku-4-5-20251001", "PRIORITY_SCORE": "90",
     "MIN_TOPIC_SCORE": "65", "GENERATE_SCORE": "75", "GENERATE_SCORE_NEWS": "65", "MAX_RENDERS_PER_TOPIC": "2",
 }
 
@@ -91,7 +92,17 @@ def _save():
     volume.commit()
 
 
+def _settings():
+    """The pipeline's own settings always win: the secret supplies keys only (a copied .env could otherwise
+    change paths or the daily volume). Key names used in older setups are accepted too."""
+    os.environ.update(SETTINGS)
+    for alias, key in (("BUFFER_API", "BUFFER_API_KEY"), ("GEMINI_API", "GEMMINI_API"), ("GROQ_API_KEY", "GROQ_API")):
+        if os.environ.get(alias) and not os.environ.get(key):
+            os.environ[key] = os.environ[alias]
+
+
 def _run(name, sources=None, save=True):
+    _settings()
     if sources:
         os.environ["GENERATE_SOURCES"] = sources
     _restore()
