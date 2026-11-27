@@ -3,8 +3,8 @@
     modal deploy modal_app.py                  # deploy (schedules start running)
     modal run modal_app.py::stage --name zernio  # run one stage now (e.g. the read-only check)
 
-Schedules (UTC): engage every 30 min, collect hourly at :17, research every 4 h at :43, produce at 05/08/11/14/17:05,
-analyze 06:30. Long videos run as their own call (`long_video`, 2.5 h limit), started by the produce run.
+Schedules (UTC), one timer every 5 min: engage every 30 min, collect hourly at :15, research every 4 h at :40,
+produce at 05/08/11/14/17:05, analyze 06:30. Long videos run as their own call (`long_video`, 2.5 h limit), started by the produce run.
 
 State: the SQLite database lives on the `ai-news-data` volume; each run copies it to local disk, works, and copies it
 back (runs that write state never overlap: max_containers=1). Videos and images for the social platforms are served
@@ -154,30 +154,30 @@ def media():
     return web
 
 
-# schedules (UTC); each just queues a stage call
-@app.function(image=web_image, schedule=modal.Cron("*/30 * * * *"))
-def every_30_min():
-    stage.spawn("engage")
+# One timer for every schedule (the Starter plan allows 5 scheduled functions per workspace). Every 5 minutes (UTC)
+# it starts the stages that are due: engage every 30 min, collect hourly at :15, research every 4 h at :40,
+# produce at 05/08/11/14/17:05, analyze at 06:30.
+def due(hour, minute):
+    out = []
+    if minute % 30 == 0:
+        out.append("engage")
+    if minute == 15:
+        out.append("collect")
+    if hour % 4 == 0 and minute == 40:
+        out.append("research")
+    if hour in (5, 8, 11, 14, 17) and minute == 5:
+        out.append("produce")
+    if hour == 6 and minute == 30:
+        out.append("analyze")
+    return out
 
 
-@app.function(image=web_image, schedule=modal.Cron("17 * * * *"))
-def hourly():
-    stage.spawn("collect")
-
-
-@app.function(image=web_image, schedule=modal.Cron("43 */4 * * *"))
-def every_4_hours():
-    stage.spawn("research")
-
-
-@app.function(image=web_image, schedule=modal.Cron("5 5,8,11,14,17 * * *"))
-def produce():
-    stage.spawn("produce")
-
-
-@app.function(image=web_image, schedule=modal.Cron("30 6 * * *"))
-def daily():
-    stage.spawn("analyze")
+@app.function(image=web_image, schedule=modal.Cron("*/5 * * * *"))
+def scheduler():
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for name in due(now.hour, now.minute - now.minute % 5):
+        stage.spawn(name)
 
 
 @app.local_entrypoint()
