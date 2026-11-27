@@ -42,7 +42,9 @@ def channel_of(m):
 
 def channel_ready(fmt):
     """True when the sister channel can publish a long video somewhere (YouTube or Facebook)."""
-    return short_publish.youtube_token_available(fmt) or zernio.available("facebook", fmt)
+    from .. import fbpages
+    return (short_publish.youtube_token_available(fmt) or zernio.available("facebook", fmt)
+            or fbpages.configured(fmt))
 
 
 def youtube(conn, m, script, mp4, chapters, thumb):
@@ -74,12 +76,17 @@ def youtube(conn, m, script, mp4, chapters, thumb):
 
 
 def facebook(m, script, mp4, chapters):
+    from .. import fbpages
     channel = channel_of(m)
-    if not zernio.available("facebook", channel):
+    direct = not zernio.available("facebook", channel) and fbpages.configured(channel)
+    if not zernio.available("facebook", channel) and not direct:
         return None
     url = short_publish.public_asset_url(str(mp4), "video/mp4")
     if not url:
-        raise RuntimeError("no public video URL (run inside GitHub Actions)")
+        raise RuntimeError("no public video URL")
+    if direct:  # the Page via Facebook's own API
+        text = f"{script['description']}\n\n" + "\n".join(f"{stamp(t)} {title}" for t, title in chapters)
+        return fbpages.video(channel, script["title"], text, url, links_text(m))
     acct = zernio.account("facebook", channel)
     text = f"{script['title']}\n\n{script['description']}\n\n" + "\n".join(f"{stamp(t)} {title}" for t, title in chapters)
     body = {"content": text[:5000], "mediaItems": [{"type": "video", "url": url}],

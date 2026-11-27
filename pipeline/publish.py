@@ -4,6 +4,7 @@ A platform without credentials is skipped; if no platform is configured the job 
 WAITING_FOR_API. Each (platform, content) is published at most once (UNIQUE row in `posts`).
 """
 import json
+import re
 import logging
 import os
 import time
@@ -225,6 +226,18 @@ def sister_platforms(channel):
         out["linkedin"] = (True, lambda c, url: buffer.publish("linkedin", c, url))
     if youtube_token_available(channel):
         out["youtube"] = (False, None)
+    from . import fbpages
+    if not zernio.available("facebook", channel) and fbpages.configured(channel):  # the Page via Facebook's API
+        def fb_reel(c, url):
+            links = link_block((c.get("_cta") or {}).get("response"))
+            text = social_caption(c)
+            if links:  # no keyword DMs outside Zernio: the links are in the first comment
+                text = re.sub(r"Comment \S+ and I'll DM you[^
+]*", "Links in the first comment 👇", text)
+            return fbpages.reel(channel, text, url, links)
+        out["facebook"] = (True, fb_reel)
+        if os.environ.get("STORIES", "1") != "0":
+            out["facebook_story"] = (True, lambda c, url: fbpages.video_story(channel, url))
     if zernio.enabled(channel):
         for plat in ("facebook", "instagram", "tiktok"):
             if zernio.available(plat, channel):

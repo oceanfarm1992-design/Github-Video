@@ -397,8 +397,14 @@ def post_for(conn, channel, fmt=None):
     kw = KEYWORD[fmt]
     shared = os.environ.get("SISTER_TO_MAIN", "instagram,linkedin")
     ig = channel if zernio.available("instagram", channel) else ("main" if channel == "main" or "instagram" in shared else None)
-    jobs = [("facebook", lambda: _post("facebook", channel, text, image_urls, links, kw, title)),
-            ("facebook_story", lambda: _post("facebook", channel, text, image_urls, links, kw, title, story=True))]
+    from . import fbpages
+    if not zernio.available("facebook", channel) and fbpages.configured(channel):  # the Page via Facebook's API
+        fb_text = re.sub(rf"Comment {kw} and I'll DM you[^\n]*", "Links in the first comment 👇", text)
+        jobs = [("facebook", lambda: fbpages.photo(channel, fb_text, image_urls[0], links)),
+                ("facebook_story", lambda: fbpages.photo_story(channel, image_urls[0]))]
+    else:
+        jobs = [("facebook", lambda: _post("facebook", channel, text, image_urls, links, kw, title)),
+                ("facebook_story", lambda: _post("facebook", channel, text, image_urls, links, kw, title, story=True))]
     if ig:
         jobs += [("instagram", lambda: _post("instagram", ig, text, image_urls, links, kw, title)),
                  ("instagram_story", lambda: _post("instagram", ig, text, image_urls, links, kw, title, story=True))]
@@ -425,7 +431,8 @@ def run(conn):
     for channel in ["main", *channels.enabled()]:
         if db.kv_get(conn, f"image_day:{channel}") == db.today():
             continue
-        if channel != "main" and not zernio.available("facebook", channel):
+        from . import fbpages
+        if channel != "main" and not (zernio.available("facebook", channel) or fbpages.configured(channel)):
             continue
         db.kv_set(conn, f"image_day:{channel}", db.today())  # one try a day, success or not (no double posts)
         try:

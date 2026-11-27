@@ -38,6 +38,23 @@ def youtube_channels():
     return out
 
 
+def facebook_pages():
+    """Each FACEBOOK_PAGE_ID_<CHANNEL>: the Page's name and whether FACEBOOK_PAGE_TOKEN can post there (no tokens
+    are printed)."""
+    import os
+    from . import fbpages
+    out = {}
+    for ch in ("main", "kids", "everyday"):
+        page = os.environ.get(f"FACEBOOK_PAGE_ID_{ch.upper()}")
+        if not page:
+            continue
+        try:
+            out[ch] = fbpages.check(page)
+        except Exception as e:
+            out[ch] = f"error: {str(e)[:200]}"
+    return out
+
+
 def free_models():
     """Each free model answers a tiny JSON request (no personal data)."""
     from . import gemini, groq
@@ -71,6 +88,7 @@ def run(conn=None):
     import os
     out["youtube_channels"] = youtube_channels()
     out["free_models"] = free_models()
+    out["facebook_pages"] = facebook_pages()
     if os.environ.get(zernio.SISTER_KEY):  # second workspace: the sister channels' accounts
         try:
             data = zernio._call("/accounts", api=zernio.SISTER_KEY)
