@@ -232,8 +232,7 @@ def sister_platforms(channel):
             links = link_block((c.get("_cta") or {}).get("response"))
             text = social_caption(c)
             if links:  # no keyword DMs outside Zernio: the links are in the first comment
-                text = re.sub(r"Comment \S+ and I'll DM you[^
-]*", "Links in the first comment 👇", text)
+                text = re.sub(r"Comment \S+ and I'll DM you[^\n]*", "Links in the first comment 👇", text)
             return fbpages.reel(channel, text, url, links)
         out["facebook"] = (True, fb_reel)
         if os.environ.get("STORIES", "1") != "0":
