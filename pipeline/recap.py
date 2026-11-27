@@ -85,6 +85,13 @@ def _download(asset, out_dir):
     dest = Path(out_dir) / f"recap_{asset}"
     if dest.exists():
         return dest
+    from . import hosting
+    if hosting.enabled():
+        src = hosting.local(asset)
+        if not src:
+            raise RuntimeError(f"{asset} is no longer hosted")
+        dest.write_bytes(Path(src).read_bytes())
+        return dest
     repo = os.environ.get("GITHUB_REPOSITORY")
     if not repo:
         raise RuntimeError("GITHUB_REPOSITORY not set (recaps are built in GitHub Actions)")

@@ -119,7 +119,11 @@ def public_cover_url(c):
 
 def public_asset_url(path, content_type):
     """Host a file as a GitHub release asset (public repo => public URL). Needs Actions env. A file that
-    is no longer on disk (a retry on a fresh runner) is found among the assets uploaded earlier."""
+    is no longer on disk (a retry on a fresh runner) is found among the assets uploaded earlier.
+    On Modal the file is served from the app's media endpoint instead (pipeline/hosting.py)."""
+    from . import hosting
+    if hosting.enabled():
+        return hosting.host(path)
     repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
     if not repo or not token:
         return None
@@ -321,6 +325,13 @@ def make_public(conn):
 
 
 def cleanup_release_assets(days=14):
+    from . import hosting
+    if hosting.enabled():
+        return hosting.prune(days)
+    return _cleanup_github(days)
+
+
+def _cleanup_github(days):
     """Delete hosted videos older than `days` from the public `videos` release (Instagram/Facebook
     fetch them within minutes of posting); keeps the release small and stops old files lingering."""
     repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")

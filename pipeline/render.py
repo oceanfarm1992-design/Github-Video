@@ -196,7 +196,8 @@ def _duration(path):
 
 def clone_enabled():
     """Own-voice cloning (StyleTTS2 via the styletts2-voice-clone package) when configured + installed."""
-    if not (os.environ.get("VOICE_REF_REPO") and os.environ.get("VOICE_REPO_PAT")):
+    local = os.environ.get("VOICE_REF_DIR") and os.path.isdir(os.environ["VOICE_REF_DIR"])
+    if not (local or (os.environ.get("VOICE_REF_REPO") and os.environ.get("VOICE_REPO_PAT"))):
         return False
     try:
         import voiceclone  # noqa: F401
@@ -259,7 +260,7 @@ def narrate_clone(texts, out_dir):
     def say(text, dest):
         # rvc="off": this job installs only the StyleTTS2 engine, not the RVC one
         return synthesize(text, str(dest), engine="styletts2", style=style, rvc="off",
-                          voice_ref_repo=os.environ["VOICE_REF_REPO"],
+                          voice_ref_repo=os.environ.get("VOICE_REF_REPO") or None,
                           voice_ref_cache=str(out_dir / ".voice_reference.mp3"))
     for t in texts:
         p = out_dir / f"{db.sha(f'clone{SPEED}{style}' + t)[:24]}.wav"
@@ -390,7 +391,8 @@ def render(content, topic=None, conn=None):
             gh = ghdata.for_video(topic["github_url"], out / "assets", conn)
             scene_visuals = storyboard.github_visuals(len(texts), gh) if gh else None
     clips = narrate(texts, out / "audio")
-    if not clips and os.environ.get("GITHUB_ACTIONS") and os.environ.get("ALLOW_SILENT") != "1":
+    cloud = os.environ.get("GITHUB_ACTIONS") or os.environ.get("PIPELINE_CLOUD")
+    if not clips and cloud and os.environ.get("ALLOW_SILENT") != "1":
         # never publish a silent Short: fail this render so the topic retries on a later run
         raise RuntimeError("narration failed (voice engines unavailable); not rendering a silent video")
     if clips:

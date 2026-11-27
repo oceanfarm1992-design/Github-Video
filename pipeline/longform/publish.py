@@ -126,7 +126,12 @@ def done_today(day, fmt):
 
 
 def dispatch(fmt):
-    """Starts the `long` stage for one format as its own workflow run (its own queue and time limit)."""
+    """Starts the `long` stage for one format as its own run (its own queue and time limit): a Modal function
+    call on Modal, a workflow run on GitHub Actions."""
+    if os.environ.get("PIPELINE_CLOUD") == "modal":
+        import modal
+        modal.Function.from_name(os.environ.get("MODAL_APP", "ai-news-pipeline"), "long_video").spawn(fmt)
+        return True
     repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
     if not repo or not token:
         return False
