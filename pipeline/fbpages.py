@@ -7,6 +7,7 @@ posts, photo Stories, long videos and the links comment. Zernio stays first wher
 import json
 import logging
 import os
+import re
 import time
 import urllib.parse
 
@@ -18,7 +19,16 @@ _tokens = {}
 
 
 def page_id(channel):
-    return os.environ.get(f"FACEBOOK_PAGE_ID_{channel.upper()}") or None
+    return (os.environ.get(f"FACEBOOK_PAGE_ID_{channel.upper()}") or "").strip() or None
+
+
+def _clean(e):
+    """An error message with every access token hidden (urllib errors can contain the full URL)."""
+    msg = str(e)
+    for tok in {os.environ.get("FACEBOOK_PAGE_TOKEN", ""), *_tokens.values()}:
+        if tok:
+            msg = msg.replace(tok, "***")
+    return re.sub(r"access_token=[^&\s'\"]+", "access_token=***", msg)
 
 
 def configured(channel):
@@ -26,14 +36,20 @@ def configured(channel):
 
 
 def _get(path, token, **params):
-    _, _, r = request(f"{GRAPH}/{path}?" + urllib.parse.urlencode({**params, "access_token": token}), attempts=2)
+    try:
+        _, _, r = request(f"{GRAPH}/{path}?" + urllib.parse.urlencode({**params, "access_token": token}), attempts=2)
+    except Exception as e:
+        raise RuntimeError(_clean(e)) from None
     return json.loads(r)
 
 
 def _post(path, token, **data):
-    _, _, r = request(f"{GRAPH}/{path}", method="POST", attempts=2, timeout=300,
-                      data=urllib.parse.urlencode({**data, "access_token": token}).encode(),
-                      headers={"Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        _, _, r = request(f"{GRAPH}/{path}", method="POST", attempts=2, timeout=300,
+                          data=urllib.parse.urlencode({**data, "access_token": token}).encode(),
+                          headers={"Content-Type": "application/x-www-form-urlencoded"})
+    except Exception as e:
+        raise RuntimeError(_clean(e)) from None
     return json.loads(r)
 
 
@@ -43,7 +59,7 @@ def token(page):
         given = os.environ["FACEBOOK_PAGE_TOKEN"]
         try:
             _tokens[page] = _get(page, given, fields="access_token").get("access_token") or given
-        except RuntimeError:
+        except Exception:
             _tokens[page] = given
     return _tokens[page]
 
@@ -51,10 +67,9 @@ def token(page):
 def check(page):
     """Name of the Page and whether posting is possible (for the diagnostics; no token is returned)."""
     tok = token(page)
-    info = _get(page, tok, fields="name,tasks")
-    tasks = info.get("tasks") or []
-    return {"name": info.get("name"), "page_token": tok != os.environ["FACEBOOK_PAGE_TOKEN"],
-            "can_post": (not tasks) or "CREATE_CONTENT" in tasks}
+    info = _get(page, tok, fields="name,category")
+    return {"name": info.get("name"), "is_page": bool(info.get("category")),
+            "page_token": tok != os.environ["FACEBOOK_PAGE_TOKEN"]}
 
 
 def comment(object_id, page, text):

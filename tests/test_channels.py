@@ -312,3 +312,16 @@ class ImagePlanTests(unittest.TestCase):
         with mock.patch.object(imagepost, "pick_list", return_value=None), \
              mock.patch.object(imagepost, "pick", return_value=("drawing", "Tynker", "https://t.example", "Code.")):
             self.assertEqual(imagepost._material(conn, "kids", "top10")[0], "tool")  # not 10 new tools: a card
+
+
+class FacebookPagesTests(unittest.TestCase):
+    def test_tokens_never_appear_in_errors_and_ids_are_trimmed(self):
+        from pipeline import fbpages
+        with mock.patch.dict(os.environ, {"FACEBOOK_PAGE_TOKEN": "EAAsecret", "FACEBOOK_PAGE_ID_KIDS": " 123 "}):
+            msg = fbpages._clean(Exception("URL can't contain control characters. '/v21.0/ 1?access_token=EAAsecret'"))
+            self.assertNotIn("EAAsecret", msg)
+            self.assertEqual(fbpages.page_id("kids"), "123")
+            with mock.patch.object(fbpages, "request", side_effect=Exception("bad ?access_token=EAAsecret")):
+                with self.assertRaises(RuntimeError) as cm:
+                    fbpages._post("123/photos", "EAAsecret", url="u")
+                self.assertNotIn("EAAsecret", str(cm.exception))
