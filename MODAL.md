@@ -16,22 +16,19 @@ Modal dashboard → Secrets → **ai-news** → Edit. Delete `PLACEHOLDER` and a
 | `GEMMINI_API` | Google AI Studio → API key (free tier) |
 | `GROQ_API` | console.groq.com → API keys (free tier) |
 | `REPLICATE_API_KEY` | replicate.com → Account → API tokens |
-| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | main channel, see step 2 |
-| `YOUTUBE_CLIENT_ID_KIDS`, `YOUTUBE_CLIENT_SECRET_KIDS`, `YOUTUBE_REFRESH_TOKEN_KIDS` | AI for Kids, step 2 |
-| `YOUTUBE_CLIENT_ID_EVERYDAY`, `YOUTUBE_CLIENT_SECRET_EVERYDAY`, `YOUTUBE_REFRESH_TOKEN_EVERYDAY` | AI for Normal People, step 2 |
 | `ANTHROPIC_API_KEY` | optional (only with API credit) |
 
 `GITHUB_TOKEN` is not needed: GitHub's public API is used without a login (lower rate, cached).
 
 ## 2. YouTube logins (the old tokens were stored only in GitHub)
 
-The client id and secret are in `client_secret.json` (`installed.client_id`, `installed.client_secret`). For each
-channel, run and pick that channel on Google's screen; the refresh token is printed once, paste it into the secret:
+Run once per channel and pick that channel on Google's screen. The login is saved automatically to the channel's
+own Modal secret (`ai-news-youtube-main`, `-kids`, `-everyday`); nothing to copy or paste:
 
 ```
-python tools/youtube_auth.py client_secret.json --print
-python tools/youtube_auth.py client_secret.json --channel kids --print
-python tools/youtube_auth.py client_secret.json --channel everyday --print
+python tools/youtube_auth.py client_secret.json
+python tools/youtube_auth.py client_secret.json --channel kids
+python tools/youtube_auth.py client_secret.json --channel everyday
 ```
 
 ## 3. Deploy

@@ -1,6 +1,9 @@
 """One-time YouTube authorization (loopback OAuth for a Desktop client).
 
-    python tools/youtube_auth.py [client_secret.json] [--channel kids|everyday]
+    python tools/youtube_auth.py [client_secret.json] [--channel kids|everyday] [--github | --print]
+
+Saves the login to the Modal secret ai-news-youtube-<main|kids|everyday> (the pipeline runs on Modal);
+--github stores it in GitHub Actions secrets instead, --print only prints the refresh token.
 
 --channel stores the token (and the OAuth client it was issued to) for a sister channel
 (YOUTUBE_REFRESH_TOKEN_KIDS / _EVERYDAY, YOUTUBE_CLIENT_ID_KIDS ...): on Google's screen, pick that channel.
@@ -74,10 +77,31 @@ def main():
     else:
         pairs = (("YOUTUBE_CLIENT_ID", cfg["client_id"]), ("YOUTUBE_CLIENT_SECRET", cfg["client_secret"]),
                  ("YOUTUBE_REFRESH_TOKEN", rt))
-    for name, val in pairs:
-        # value via stdin, never argv (argv is visible to other processes)
-        subprocess.run(["gh", "secret", "set", name], input=val, text=True, check=True, capture_output=True)
-        print("set secret", name)
+    if "--github" in sys.argv:
+        for name, val in pairs:
+            # value via stdin, never argv (argv is visible to other processes)
+            subprocess.run(["gh", "secret", "set", name], input=val, text=True, check=True, capture_output=True)
+            print("set secret", name)
+        return
+    save_to_modal(channel or "main", dict(pairs))
+
+
+def save_to_modal(channel, values):
+    """Stores the login in the channel's own Modal secret (ai-news-youtube-<channel>), replacing only that
+    secret. Values go through a private temp file, never the command line; the file is deleted right after."""
+    import json
+    import os
+    import tempfile
+    name = f"ai-news-youtube-{channel}"
+    fd, path = tempfile.mkstemp(suffix=".json")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(values, f)
+        subprocess.run(["modal", "secret", "create", name, "--force", "--from-json", path],
+                       check=True, capture_output=True, text=True)
+    finally:
+        os.remove(path)
+    print(f"saved the {channel} channel's YouTube login to the Modal secret {name}")
 
 
 if __name__ == "__main__":

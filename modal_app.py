@@ -26,7 +26,9 @@ VOICE_REF = HERE.parent / "tamil-voice-clone" / "voice-reference-audio"
 
 app = modal.App(APP)
 volume = modal.Volume.from_name("ai-news-data", create_if_missing=True)
-secrets = [modal.Secret.from_name("ai-news")]
+# keys in `ai-news`; each channel's YouTube login in its own secret, written by tools/youtube_auth.py
+secrets = [modal.Secret.from_name("ai-news")] + [modal.Secret.from_name(f"ai-news-youtube-{c}")
+                                                for c in ("main", "kids", "everyday")]
 
 # non-secret settings (what the GitHub workflow set); a value in the `ai-news` secret overrides any of them
 SETTINGS = {
