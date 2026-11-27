@@ -139,7 +139,7 @@ def media():
     from fastapi.responses import FileResponse
     web = FastAPI()
 
-    @web.get("/{name}")
+    @web.api_route("/{name}", methods=["GET", "HEAD"])  # Buffer checks a video with HEAD before fetching it
     def get(name: str):
         if "/" in name or name.startswith("."):
             raise HTTPException(404)
