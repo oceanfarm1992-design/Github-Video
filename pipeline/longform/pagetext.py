@@ -8,7 +8,7 @@ import re
 
 from .writer import MAX_WORDS, validate
 
-MIN_SCRIPT_WORDS = 700    # shorter than about 6 minutes: no long video that day
+MIN_SCRIPT_WORDS = 600    # shorter than about 5 minutes: no long video that day
 PARA_WORDS = 55           # the voice model reads one paragraph at a time (about 512 sound units at most)
 SENTENCE_WORDS = 28       # longer sentences (lists run together) are split at commas or cut
 URL_RE = re.compile(r"https?://\S+|www\.\S+")
@@ -116,7 +116,7 @@ def write(m):
     if len(items) < 3:
         return None
     gh = github_meta(m) if m["format"] == "github_top10" else {}
-    per_item = max(120, (MAX_WORDS - 160) // len(items))
+    per_item = max(60, (MAX_WORDS - 160) // len(items))
     chapters = []
     names = [n.split("/")[-1] if gh else n for n, _, _ in items]
     for (name, over, secs), short in zip(items, names):
@@ -132,7 +132,7 @@ def write(m):
         for v in secs:
             text = clean(v.get("text", ""))
             heading = v["label"].split("section '", 1)[-1].rstrip("'")
-            if not text or budget < 30:
+            if not text or budget < 20:
                 continue
             body = take(text if text.lower().startswith(heading.lower()) else f"{heading}. {text}",
                         min(PARA_WORDS, budget))

@@ -16,7 +16,7 @@ log = logging.getLogger("longform.writer")
 MODEL = os.environ.get("LONG_MODEL", "claude-opus-5-5")
 PRICE = {"claude-opus-5-5": (4.0, 20.0)}
 WORDS_PER_MIN = 118  # measured: the cloned voice at VOICE_SPEED 1.1, with paragraph pauses
-MIN_WORDS, MAX_WORDS = 980, 1650  # about 8 to 15 minutes including chapter cards
+MIN_WORDS, MAX_WORDS = 760, 950  # about 7 to 9 minutes including chapter cards (8+ keeps YouTube mid-roll ads)
 
 SCHEMA = {
     "type": "object",

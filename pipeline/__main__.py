@@ -16,7 +16,7 @@ STAGES = {
     "channeltest": ["channels", "generate", "render", "qc", "publish"],  # one Short for a sister channel now (YouTube private)                      # sample render, never publishes
     "voicetest": ["voicetest"],                   # cloned-voice A/B samples, never publishes
     "zernio": ["zernio"],                         # read-only: list Zernio accounts + automations
-    "long": ["long"],                             # 3x a week: 8-15 min video for YouTube + Facebook
+    "long": ["long"],                             # 3x a week: 7-9 min video for YouTube + Facebook
     "longpreview": ["longpreview"],               # long video render only (sources = github|tools|sites)
     "analyze": ["analytics"],                    # daily/weekly
     "all": ["discover", "filter", "research", "score", "tools", "sites", "promo", "generate", "render", "qc", "publish", "engage", "analytics"],

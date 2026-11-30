@@ -4,7 +4,7 @@ Timeline: intro card -> per chapter (chapter card, then one segment per narrated
 Each paragraph shows its cited visual: the page in a browser window with the camera gliding to the section
 being explained (spotlight + self-drawing outline), the README code revealed line by line, or the stats
 panel. Captions show the sentence being spoken. Frames are redrawn only when something changes (camera
-moves, a new caption, the progress bar each second), so a 14-minute video renders in minutes.
+moves, a new caption, the progress bar each second), so an 8-minute video renders in minutes.
 """
 import logging
 import math

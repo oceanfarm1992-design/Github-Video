@@ -1,4 +1,4 @@
-"""LONG VIDEOS: 8-15 minute 16:9 explainers for YouTube and Facebook, one every LONG_EVERY_DAYS days (5).
+"""LONG VIDEOS: 7-9 minute 16:9 explainers for YouTube and Facebook, one every LONG_EVERY_DAYS days (5).
 
 The formats rotate (LONG_FORMATS): a GitHub repo deep dive, an AI tools full review, a websites full tour,
 counted from LONG_START. With LONG_EVERY_DAYS=0 the old weekday schedule (LONG_SCHEDULE) applies, and on those

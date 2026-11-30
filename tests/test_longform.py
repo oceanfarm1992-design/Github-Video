@@ -107,7 +107,7 @@ class PdfTourTests(unittest.TestCase):
 
 
 class WriterTests(unittest.TestCase):
-    def test_target_is_adaptive_8_to_15_minutes(self):
+    def test_target_is_adaptive_7_to_9_minutes(self):
         self.assertEqual(writer.target_words(500), writer.MIN_WORDS)
         self.assertLessEqual(writer.target_words(100000), writer.MAX_WORDS)
         self.assertGreater(writer.target_words(3000), writer.MIN_WORDS)
@@ -195,11 +195,11 @@ class VoiceChunkTests(unittest.TestCase):
 class GeminiTests(unittest.TestCase):
     def test_gemini_script_must_pass_the_same_checks_or_pages_are_used(self):
         from pipeline import gemini
-        good = script()
+        good = script(words_per_para=30)  # 900 words
         with mock.patch.object(gemini, "available", return_value=True), \
              mock.patch.object(gemini, "generate_json", return_value=good), \
              mock.patch.dict(os.environ, {"LONG_WRITER": "auto"}):
-            self.assertEqual(writer.write({**M, "material_words": 2400})["cost_usd"], 0.0)  # target 1,200 words
+            self.assertEqual(writer.write({**M, "material_words": 2400})["cost_usd"], 0.0)  # target 900 words (the cap)
         bad = script(extra=" It has 99 plugins.")
         with mock.patch.object(gemini, "available", return_value=True), \
              mock.patch.object(gemini, "generate_json", return_value=bad), \
